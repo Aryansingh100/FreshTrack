@@ -3,7 +3,7 @@ import { daysUntil, urgencyInfo } from '../data/foods';
 import { TopBar, Spinner, ErrorBanner } from './UI';
 
 const ACCENT_COLORS = ['var(--green)', 'var(--blue)', 'var(--amber)'];
-const OPENROUTER_KEY = ""; 
+const OPENROUTER_KEY = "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"; 
 
 export default function RecipeIdeas({ items, preselected, onBack }) {
   const [activeId, setActiveId] = useState(preselected?.id ?? null);
@@ -77,8 +77,19 @@ Return ONLY a valid JSON array with no markdown fences or extra text:
         clean = clean.slice(arrayStart, arrayEnd + 1);
       }
 
-      const parsed = JSON.parse(clean);
-      setRecipes(parsed);
+      try {
+        const parsed = JSON.parse(clean);
+        setRecipes(parsed);
+      } catch (parseErr) {
+        const matches = clean.match(/\{[^{}]*\}/g);
+        if (matches && matches.length > 0) {
+          const salvaged = matches
+            .map(m => { try { return JSON.parse(m); } catch { return null; } })
+            .filter(Boolean);
+          if (salvaged.length > 0) { setRecipes(salvaged); return; }
+        }
+        setError('AI returned malformed response. Please try again.');
+      }
 
     } catch (err) {
       console.error('Recipe fetch error:', err);
